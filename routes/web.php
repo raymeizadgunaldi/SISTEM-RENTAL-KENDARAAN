@@ -84,6 +84,6 @@ Route::middleware('auth')->group(function () {
         Route::patch('/mark-all-read', [NotificationController::class, 'markAllRead'])->name('read-all');
     });
 
-    Route::get('/setting', [SettingController::class, 'index'])->name('setting.index');
-    Route::put('/setting/{setting}/update', [SettingController::class, 'update'])->name('setting.update');
+    Route::get('/setting', [SettingController::class, 'index'])->name('setting.index')->middleware('role:Superadmin,Admin');
+    Route::put('/setting/{setting}/update', [SettingController::class, 'update'])->name('setting.update')->middleware('role:Superadmin,Admin');
 });

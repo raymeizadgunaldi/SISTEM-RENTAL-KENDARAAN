@@ -310,6 +310,7 @@
                 </a>
             </li>
 
+            @if(in_array(Auth::user()->role, ['Superadmin', 'Admin']))
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('setting.*') ? '' : 'collapsed' }}"
                     href="{{ route('setting.index') }}">
@@ -317,6 +318,7 @@
                     <span>Setting</span>
                 </a>
             </li>
+            @endif
 
             @if (Auth::user()->role == 'Superadmin')
                 <li class="nav-item">
