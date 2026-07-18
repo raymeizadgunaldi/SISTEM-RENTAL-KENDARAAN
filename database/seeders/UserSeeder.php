@@ -15,14 +15,24 @@ class UserSeeder extends Seeder
     {
         $users = [
             [
-                'name' => 'Tamus Tahir',
+                'name' => 'Raymeizad Gunaldi',
                 'email' => 'tamus@gmail.com',
                 'role' => 'Superadmin',
             ],
             [
-                'name' => 'Joh Doe',
+                'name' => 'John Doe',
                 'email' => 'admin@gmail.com',
                 'role' => 'Admin',
+            ],
+            [
+                'name' => 'Budi Santoso',
+                'email' => 'driver@gmail.com',
+                'role' => 'Driver',
+            ],
+            [
+                'name' => 'Alice Smith',
+                'email' => 'customer@gmail.com',
+                'role' => 'Customer',
             ],
         ];
 

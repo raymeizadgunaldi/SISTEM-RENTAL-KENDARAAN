@@ -73,6 +73,7 @@
                             <option value="">Pilih Role</option>
                             <option value="Superadmin" @selected(old('role') == 'Superadmin')>Superadmin</option>
                             <option value="Admin" @selected(old('role') == 'Admin')>Admin</option>
+                            <option value="Driver" @selected(old('role') == 'Driver')>Driver</option>
                         </select>
                         @error('role')
                             <div class="invalid-feedback">
