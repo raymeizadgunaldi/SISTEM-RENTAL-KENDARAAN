@@ -6,22 +6,145 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use App\Models\Driver;
+use App\Models\FuelLog;
+use App\Models\MaintenanceRecord;
+use App\Models\Payment;
+use App\Models\Rental;
+use App\Models\Vehicle;
 
 class DashboardController extends Controller
 {
     public function index()
     {
-        $totalUsers = \App\Models\User::count();
-        $superadminCount = \App\Models\User::where('role', 'Superadmin')->count();
-        $adminCount = \App\Models\User::where('role', 'Admin')->count();
+        // --- Widget Stats ---
+        $totalVehicles   = Vehicle::count();
+        $activeRentals   = Rental::whereIn('status', ['Approved', 'Ongoing'])->count();
+        $totalRevenue    = Payment::where('status', 'Paid')->sum('amount');
+        $totalDrivers    = Driver::count();
+
+        // --- Fleet status breakdown for Donut Chart ---
+        $fleetStatus = Vehicle::select('status', DB::raw('count(*) as total'))
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        // --- Monthly revenue vs expense (last 6 months) ---
+        $months = collect(range(5, 0))->map(fn($i) => now()->subMonths($i)->format('Y-m'));
+        $sixMonthsAgo = now()->subMonths(5)->startOfMonth();
+
+        // Query all paid payments in the last 6 months and group in PHP
+        $payments = Payment::where('status', 'Paid')
+            ->where('payment_date', '>=', $sixMonthsAgo)
+            ->get();
+        $monthlyRevenue = $payments->groupBy(fn($p) => $p->payment_date->format('Y-m'))
+            ->map(fn($group) => $group->sum('amount'));
+
+        // Query all fuel logs in the last 6 months and group in PHP
+        $fuelLogs = FuelLog::where('log_date', '>=', $sixMonthsAgo)
+            ->get();
+        $monthlyFuel = $fuelLogs->groupBy(fn($f) => $f->log_date->format('Y-m'))
+            ->map(fn($group) => $group->sum('cost'));
+
+        // Query all completed maintenance records in the last 6 months and group in PHP
+        $maintenance = MaintenanceRecord::where('status', 'Completed')
+            ->where('completed_date', '>=', $sixMonthsAgo)
+            ->get();
+        $monthlyMaintenance = $maintenance->groupBy(fn($m) => $m->completed_date->format('Y-m'))
+            ->map(fn($group) => $group->sum('cost'));
+
+        $chartLabels  = $months->map(fn($m) => \Carbon\Carbon::parse($m . '-01')->isoFormat('MMM YY'))->values();
+        $chartRevenue = $months->map(fn($m) => (int)($monthlyRevenue[$m] ?? 0))->values();
+        $chartExpense = $months->map(fn($m) => (int)(($monthlyFuel[$m] ?? 0) + ($monthlyMaintenance[$m] ?? 0)))->values();
+
+        // --- Latest 5 rentals ---
+        $latestRentals = Rental::with(['driver', 'vehicle'])->latest()->limit(5)->get();
 
         return view('dashboard.index', [
-            'title' => 'Dashboard',
-            'totalUsers' => $totalUsers,
-            'superadminCount' => $superadminCount,
-            'adminCount' => $adminCount,
+            'title'          => 'Dashboard',
+            'totalVehicles'  => $totalVehicles,
+            'activeRentals'  => $activeRentals,
+            'totalRevenue'   => $totalRevenue,
+            'totalDrivers'   => $totalDrivers,
+            'fleetStatus'    => $fleetStatus,
+            'chartLabels'    => $chartLabels,
+            'chartRevenue'   => $chartRevenue,
+            'chartExpense'   => $chartExpense,
+            'latestRentals'  => $latestRentals,
         ]);
     }
+
+    /**
+     * Report page with date range filter.
+     */
+    public function report(Request $request)
+    {
+        $startDate = $request->get('start_date', now()->startOfMonth()->format('Y-m-d'));
+        $endDate   = $request->get('end_date', now()->format('Y-m-d'));
+
+        $user = Auth::user();
+
+        if ($user->role === 'Driver') {
+            $driverId = $user->driver->id ?? null;
+            $revenue = 0;
+            $fuelCost = 0;
+            $maintenanceCost = 0;
+            $totalExpense = 0;
+            $netProfit = 0;
+
+            $rentals = Rental::with(['driver', 'vehicle'])
+                ->where('driver_id', $driverId)
+                ->whereIn('status', ['Completed', 'Ongoing', 'Approved', 'Pending', 'Cancelled'])
+                ->whereBetween('start_date', [$startDate, $endDate])
+                ->get();
+
+            $fuelLogs = collect();
+            $maintenanceLogs = collect();
+        } else {
+            $revenue = Payment::where('status', 'Paid')
+                ->whereBetween('payment_date', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+                ->sum('amount');
+
+            $fuelCost = FuelLog::whereBetween('log_date', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+                ->sum('cost');
+
+            $maintenanceCost = MaintenanceRecord::where('status', 'Completed')
+                ->whereBetween('completed_date', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+                ->sum('cost');
+
+            $totalExpense = $fuelCost + $maintenanceCost;
+            $netProfit    = $revenue - $totalExpense;
+
+            $rentals = Rental::with(['driver', 'vehicle'])
+                ->whereIn('status', ['Completed', 'Ongoing'])
+                ->whereBetween('start_date', [$startDate, $endDate])
+                ->get();
+
+            $fuelLogs = FuelLog::with('vehicle')
+                ->whereBetween('log_date', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+                ->get();
+
+            $maintenanceLogs = MaintenanceRecord::with('vehicle')
+                ->where('status', 'Completed')
+                ->whereBetween('completed_date', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+                ->get();
+        }
+
+
+        return view('report.index', [
+            'title'           => 'Laporan Operasional',
+            'startDate'       => $startDate,
+            'endDate'         => $endDate,
+            'revenue'         => $revenue,
+            'fuelCost'        => $fuelCost,
+            'maintenanceCost' => $maintenanceCost,
+            'totalExpense'    => $totalExpense,
+            'netProfit'       => $netProfit,
+            'rentals'         => $rentals,
+            'fuelLogs'        => $fuelLogs,
+            'maintenanceLogs' => $maintenanceLogs,
+        ]);
+    }
+
 
     public function show()
     {

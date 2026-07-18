@@ -10,7 +10,7 @@
     <title>{{ $setting->app_name }} | {{ $title }}</title>
     <meta content="{{ $setting->description }}" name="description">
     <meta content="{{ $setting->keywords }}" name="keywords">
-    <meta content="Tamus Tahir" name="author">
+    <meta content="Raymeizad Gunaldi" name="author">
 
     <!-- Favicons -->
     <link href="{{ $setting->logo ? asset('storage/' . $setting->logo) : asset('niceadmin/img/laravel.png') }}"
@@ -205,6 +205,32 @@
         <nav class="header-nav ms-auto">
             <ul class="d-flex align-items-center">
 
+                {{-- Notification Bell --}}
+                <li class="nav-item dropdown me-2" id="notif-dropdown">
+                    <a class="nav-link position-relative" href="#" data-bs-toggle="dropdown" id="notif-bell">
+                        <i class="bi bi-bell fs-5"></i>
+                        <span id="notif-badge"
+                            class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none"
+                            style="font-size:0.6rem;">0</span>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 p-0"
+                         style="min-width:320px; max-width:360px;" id="notif-menu">
+                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                            <span class="fw-semibold small">Notifikasi</span>
+                            <button class="btn btn-link btn-sm p-0 text-muted" id="mark-all-read-btn">
+                                Tandai semua dibaca
+                            </button>
+                        </div>
+                        <div id="notif-list" style="max-height:300px; overflow-y:auto;">
+                            <div class="text-center text-muted py-4 small" id="notif-empty">
+                                <i class="bi bi-bell-slash d-block fs-4 mb-1"></i>
+                                Tidak ada notifikasi
+                            </div>
+                        </div>
+                    </div>
+                </li>
+
+
                 <li class="nav-item dropdown pe-3">
 
                     <a class="nav-link nav-profile d-flex align-items-center pe-0" href="#"
@@ -277,6 +303,14 @@
             </li>
 
             <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('report.*') ? '' : 'collapsed' }}"
+                    href="{{ route('report.index') }}">
+                    <i class='bx bx-bar-chart-alt-2'></i>
+                    <span>Laporan</span>
+                </a>
+            </li>
+
+            <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('setting.*') ? '' : 'collapsed' }}"
                     href="{{ route('setting.index') }}">
                     <i class='bx bx-cog'></i>
@@ -294,6 +328,96 @@
                 </li>
             @endif
 
+            @if (in_array(Auth::user()->role, ['Superadmin', 'Admin']))
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('vehicle-category.*') ? '' : 'collapsed' }}"
+                        href="{{ route('vehicle-category.index') }}">
+                        <i class='bx bx-category'></i>
+                        <span>Kategori Kendaraan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('vehicle.*') ? '' : 'collapsed' }}"
+                        href="{{ route('vehicle.index') }}">
+                        <i class='bx bx-car'></i>
+                        <span>Armada Kendaraan</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('driver.*') ? '' : 'collapsed' }}"
+                        href="{{ route('driver.index') }}">
+                        <i class='bx bx-id-card'></i>
+                        <span>Pengemudi</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('rental.*') ? '' : 'collapsed' }}"
+                        href="{{ route('rental.index') }}">
+                        <i class='bx bx-receipt'></i>
+                        <span>Transaksi Sewa</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('fuel-log.*') ? '' : 'collapsed' }}"
+                        href="{{ route('fuel-log.index') }}">
+                        <i class='bx bx-gas-pump'></i>
+                        <span>Log BBM</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('maintenance-record.*') ? '' : 'collapsed' }}"
+                        href="{{ route('maintenance-record.index') }}">
+                        <i class='bx bx-wrench'></i>
+                        <span>Perawatan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('damage-report.*') ? '' : 'collapsed' }}"
+                        href="{{ route('damage-report.index') }}">
+                        <i class='bx bx-error-alt'></i>
+                        <span>Kerusakan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('payment.*') ? '' : 'collapsed' }}"
+                        href="{{ route('payment.index') }}">
+                        <i class='bx bx-money'></i>
+                        <span>Pembayaran</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('insurance-record.*') ? '' : 'collapsed' }}"
+                        href="{{ route('insurance-record.index') }}">
+                        <i class='bx bx-shield-alt-2'></i>
+                        <span>Asuransi</span>
+                    </a>
+                </li>
+            @endif
+
+            @if (Auth::user()->role == 'Driver')
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('driver.vehicles') ? '' : 'collapsed' }}"
+                        href="{{ route('driver.vehicles') }}">
+                        <i class='bx bx-car'></i>
+                        <span>Pilih Kendaraan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('driver.create-order') ? '' : 'collapsed' }}"
+                        href="{{ route('driver.create-order') }}">
+                        <i class='bx bx-calendar-plus'></i>
+                        <span>Pesan Kendaraan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('driver.my-orders', 'driver.show-order') ? '' : 'collapsed' }}"
+                        href="{{ route('driver.my-orders') }}">
+                        <i class='bx bx-list-check'></i>
+                        <span>Pesanan Saya</span>
+                    </a>
+                </li>
+            @endif
 
         </ul>
 
@@ -361,7 +485,10 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Batal</button>
-                    <a href="{{ route('login.logout') }}" class="btn btn-primary">Ya, logout!</a>
+                    <form action="{{ route('logout') }}" method="POST" class="d-inline">
+                        @csrf
+                        <button type="submit" class="btn btn-primary">Ya, logout!</button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -433,6 +560,86 @@
                 icon: "error"
             });
         }
+    </script>
+
+    {{-- Notification Bell JS --}}
+    <script>
+        const notifBadge    = document.getElementById('notif-badge');
+        const notifList     = document.getElementById('notif-list');
+        const notifEmpty    = document.getElementById('notif-empty');
+        const markAllBtn    = document.getElementById('mark-all-read-btn');
+        const csrfToken     = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+        function timeAgo(dateStr) {
+            const diff = Math.floor((Date.now() - new Date(dateStr)) / 1000);
+            if (diff < 60) return 'Baru saja';
+            if (diff < 3600) return Math.floor(diff / 60) + ' menit lalu';
+            if (diff < 86400) return Math.floor(diff / 3600) + ' jam lalu';
+            return Math.floor(diff / 86400) + ' hari lalu';
+        }
+
+        function loadNotifications() {
+            fetch('{{ route("notifications.index") }}')
+                .then(r => r.json())
+                .then(data => {
+                    const count = data.unread_count;
+                    if (count > 0) {
+                        notifBadge.textContent = count > 9 ? '9+' : count;
+                        notifBadge.classList.remove('d-none');
+                    } else {
+                        notifBadge.classList.add('d-none');
+                    }
+
+                    if (data.notifications.length === 0) {
+                        notifList.innerHTML = '';
+                        notifEmpty.style.display = '';
+                        notifList.appendChild(notifEmpty);
+                    } else {
+                        notifEmpty.style.display = 'none';
+                        const items = data.notifications.slice(0, 10).map(n => {
+                            const unreadClass = n.is_read ? '' : 'fw-semibold bg-light';
+                            const icon = n.type === 'payment_uploaded'
+                                ? '<i class="bi bi-upload text-warning me-2"></i>'
+                                : '<i class="bi bi-check-circle text-success me-2"></i>';
+                            return `<a href="/notifications/${n.id}/read"
+                                       onclick="markRead(event, ${n.id})"
+                                       class="dropdown-item border-bottom py-2 px-3 ${unreadClass}"
+                                       style="white-space:normal; cursor:pointer;">
+                                        <div class="small">${icon}${n.title}</div>
+                                        <div class="text-muted" style="font-size:0.75rem; padding-left:1.5rem;">${n.message}</div>
+                                        <div class="text-muted" style="font-size:0.7rem; padding-left:1.5rem;">${timeAgo(n.created_at)}</div>
+                                    </a>`;
+                        }).join('');
+                        notifList.innerHTML = items;
+                    }
+                })
+                .catch(() => {});
+        }
+
+        function markRead(e, id) {
+            e.preventDefault();
+            fetch(`/notifications/${id}/read`, {
+                method: 'PATCH',
+                headers: { 'X-CSRF-TOKEN': csrfToken, 'Content-Type': 'application/json' }
+            }).then(() => {
+                loadNotifications();
+                // Redirect based on notification
+                setTimeout(() => { window.location.href = `/notifications/${id}/read`; }, 200);
+            });
+        }
+
+        if (markAllBtn) {
+            markAllBtn.addEventListener('click', () => {
+                fetch('{{ route("notifications.read-all") }}', {
+                    method: 'PATCH',
+                    headers: { 'X-CSRF-TOKEN': csrfToken }
+                }).then(() => loadNotifications());
+            });
+        }
+
+        // Load on page ready and every 30s
+        loadNotifications();
+        setInterval(loadNotifications, 30000);
     </script>
 
     @stack('scripts')

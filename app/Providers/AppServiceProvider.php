@@ -21,11 +21,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        try {
-            $setting = Setting::first();
-            View::share('setting', $setting);
-        } catch (\Exception $e) {
-            // database tidak ditemukan
-        }
+        View::composer('*', function ($view) {
+            try {
+                $view->with('setting', Setting::first());
+            } catch (\Exception $e) {
+                $view->with('setting', null);
+            }
+        });
     }
 }
